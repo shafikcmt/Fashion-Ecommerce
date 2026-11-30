@@ -2,12 +2,20 @@
 
 namespace App\Filament\Resources;
 
+use App\Models\Category;
+use App\Models\Media;
 use App\Models\Product;
+use App\Services\ProductQuickAddService;
+use App\Support\Money;
+use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Illuminate\Support\Facades\Gate;
 
 class ProductResource extends CommerceResource
 {
@@ -51,6 +59,46 @@ class ProductResource extends CommerceResource
                 Textarea::make('seo_description')->label('SEO description')->maxLength(320),
             ])->columns(2)->columnSpanFull(),
         ];
+    }
+
+    /**
+     * One-page product creation: details, photos, price, colours, sizes and opening stock together.
+     */
+    public static function headerActions(): array
+    {
+        $quickAdd = Action::make('quickAdd')->label('Quick add product')->modalHeading('Add a product')->modalDescription('Fill this one form and the product, its photos, size and colour options and stock are created together.')->modalWidth('4xl')->stickyModalHeader()->stickyModalFooter()->modalSubmitActionLabel('Create product')->successNotificationTitle('Product created')
+            ->authorize(fn () => Gate::allows('create', Product::class) && Gate::allows('create', Media::class))
+            ->schema([
+                Section::make('1. Product')->schema([
+                    TextInput::make('name')->label('Name (English)')->placeholder('Cotton Sari, Sky Blue')->required()->maxLength(255),
+                    TextInput::make('name_bn')->label('Name (Bangla)')->placeholder('সুতির শাড়ি (আকাশি)')->maxLength(255),
+                    Select::make('category_id')->label('Category')->options(fn () => Category::orderBy('name')->pluck('name', 'id')->all())->required()->searchable(),
+                    Select::make('status')->options(['published' => 'Published (visible in shop)', 'draft' => 'Draft (hidden)'])->default('published')->required(),
+                    Textarea::make('description')->label('Description (English)')->rows(3)->required()->maxLength(10000),
+                    Textarea::make('description_bn')->label('Description (Bangla)')->rows(3)->maxLength(10000),
+                ])->columns(2)->columnSpanFull(),
+                Section::make('2. Photos')->description('The first photo is the main one. You can add more later from Edit.')->schema([
+                    FileUpload::make('photos')->label('Product photos')->image()->multiple()->maxFiles(6)->reorderable()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)->helperText('JPEG, PNG or WebP, up to 5 MB each.')->storeFiles(false)->columnSpanFull(),
+                ])->columnSpanFull(),
+                Section::make('3. Price (taka)')->schema([
+                    TextInput::make('price')->label('Regular price (BDT)')->numeric()->minValue(1)->maxValue(1000000)->required()->placeholder('1450'),
+                    TextInput::make('sale_price')->label('Sale price (BDT, optional)')->numeric()->minValue(1)->lte('price')->nullable()->placeholder('1290'),
+                ])->columns(2)->columnSpanFull(),
+                Section::make('4. Colours, sizes and stock')->description('Type a value and press Enter. One option is created for every colour and size combination. Leave blank for a single-option product.')->schema([
+                    TagsInput::make('colors')->label('Colours')->placeholder('Red, Blue, Teal')->suggestions(['Red', 'Maroon', 'Green', 'Teal', 'Blue', 'Navy', 'Sky blue', 'White', 'Off white', 'Black', 'Yellow', 'Pink', 'Purple', 'Brown', 'Orange']),
+                    TagsInput::make('sizes')->label('Sizes')->placeholder('S, M, L, XL')->suggestions(['Free size', 'S', 'M', 'L', 'XL', 'XXL', '38', '40', '42', '44']),
+                    TextInput::make('stock')->label('Stock for each option')->integer()->minValue(0)->maxValue(100000)->default(10)->required()->helperText('Units available for every colour and size. You can change them later with Adjust stock.'),
+                    Toggle::make('featured')->label('Show in homepage favourites')->default(false),
+                ])->columns(2)->columnSpanFull(),
+            ])
+            ->action(function (array $data) {
+                Gate::authorize('create', Product::class);
+                $data['price'] = Money::fromTaka($data['price']);
+                $data['sale_price'] = Money::fromTaka($data['sale_price'] ?? null);
+                app(ProductQuickAddService::class)->create($data, auth()->id());
+            });
+
+        return [$quickAdd, ...array_map(fn ($action) => $action->label('Advanced: new product')->color('gray'), parent::headerActions())];
     }
 
     public static function columns(): array
