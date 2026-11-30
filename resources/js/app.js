@@ -61,3 +61,23 @@ document.querySelectorAll('[data-shipping]').forEach(select => {
  district.addEventListener('change', update);
  update();
 });
+
+const galleryMain = document.getElementById('gallery-main');
+if (galleryMain) {
+ const show = (src, srcset, alt) => {
+  galleryMain.src = src;
+  if (srcset) galleryMain.setAttribute('srcset', srcset); else galleryMain.removeAttribute('srcset');
+  if (alt !== undefined) galleryMain.alt = alt;
+ };
+ document.querySelectorAll('.gallery-thumbs .thumb').forEach(thumb => thumb.addEventListener('click', () => {
+  document.querySelectorAll('.gallery-thumbs .thumb').forEach(item => item.classList.toggle('is-active', item === thumb));
+  show(thumb.dataset.src, thumb.dataset.srcset, thumb.dataset.alt);
+ }));
+ document.addEventListener('click', event => {
+  const color = event.target.closest?.('.opt-color[data-src]');
+  if (color) {
+   show(color.dataset.src, '');
+   document.querySelectorAll('.gallery-thumbs .thumb').forEach(item => item.classList.remove('is-active'));
+  }
+ });
+}

@@ -40,7 +40,7 @@ async function openRowAction(page, text, action) {
 async function submitAction(page, feedback) {
   await modal(page).locator('button[type=submit]').click();
   await expect(modal(page)).toHaveCount(0, { timeout: 15000 });
-  if (feedback) await expect(page.locator('.fi-no-notification').filter({ hasText: feedback })).toBeVisible();
+  if (feedback) await expect(page.locator('.fi-no-notification').filter({ hasText: feedback }).first()).toBeVisible();
 }
 async function selectOption(page, label, option) {
   const field = modal(page).getByRole('combobox', { name: label });

@@ -43,19 +43,34 @@ class ProductPurchase extends Component
 
     public function add(): void
     {
+        if ($this->addToCart()) {
+            session()->flash('added', __('Added to your bag.'));
+        }
+    }
+
+    public function buyNow(): void
+    {
+        if ($this->addToCart()) {
+            $this->redirectRoute('checkout');
+        }
+    }
+
+    private function addToCart(): bool
+    {
         $this->validate(['size' => 'required|string', 'color' => 'required|string', 'quantity' => 'required|integer|min:1|max:99']);
         $product = Product::published()->findOrFail($this->productId);
         $v = $product->variants()->where('size', $this->size)->where('color', $this->color)->first();
         if (! $v) {
             $this->addError('size', __('This combination is unavailable.'));
 
-            return;
+            return false;
         }
         $service = app(CartService::class);
         $cart = $service->current();
         $service->add($cart, $v->id, $this->quantity);
         session()->forget('checkout_key');
-        session()->flash('added', __('Added to your bag.'));
+
+        return true;
     }
 
     public function render(): View
