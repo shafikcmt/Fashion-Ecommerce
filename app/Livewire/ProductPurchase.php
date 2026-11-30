@@ -22,6 +22,23 @@ class ProductPurchase extends Component
     public function mount(int $productId): void
     {
         $this->productId = $productId;
+        $variants = Product::published()->with('variants')->findOrFail($productId)->variants;
+        if ($variants->pluck('color')->unique()->count() === 1) {
+            $this->color = (string) $variants->first()->color;
+        }
+        if ($variants->pluck('size')->unique()->count() === 1) {
+            $this->size = (string) $variants->first()->size;
+        }
+    }
+
+    public function increment(): void
+    {
+        $this->quantity = min(99, $this->quantity + 1);
+    }
+
+    public function decrement(): void
+    {
+        $this->quantity = max(1, $this->quantity - 1);
     }
 
     public function add(): void

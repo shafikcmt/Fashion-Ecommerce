@@ -17,8 +17,8 @@ test('responsive catalog and Bangla navigation', async ({page},testInfo)=>{
 });
 test('guest purchase, invoice and cancellation work end to end', async ({page},testInfo)=>{
   await page.goto('/products/panjabi-white');
-  await page.getByRole('combobox',{name:'Color',exact:true}).selectOption('White');
-  await page.getByRole('combobox',{name:'Size',exact:true}).selectOption('40');
+  await page.locator('.opt-color',{hasText:/^White$/}).click();
+  await page.locator('.opt-size',{hasText:/^40$/}).click();
   await page.getByRole('button',{name:'Add to bag',exact:true}).click();
   await expect(page.getByText('Added to your bag.',{exact:false})).toBeVisible();
   await page.getByRole('link',{name:'View bag',exact:true}).click();

@@ -167,8 +167,8 @@ test('admin saves, uploads, stock, courier and return workflows', async ({ page,
   await modal(page).getByLabel(/Color/).fill('Review blue');
   await submitAction(page, 'Saved');
   await page.goto('/products/panjabi-white');
-  await page.getByRole('combobox', { name: 'Color', exact: true }).selectOption('Review blue');
-  await page.getByRole('combobox', { name: 'Size', exact: true }).selectOption('Review M');
+  await page.locator('.opt-color',{hasText:/^Review blue$/}).click();
+  await page.locator('.opt-size',{hasText:/^Review M$/}).click();
   await expect(page.getByRole('button', { name: 'Add to bag', exact: true })).toBeEnabled();
   await page.goto('/admin/variants');
   await page.getByRole('searchbox').fill('MB-7-40');
@@ -230,8 +230,8 @@ test('admin saves, uploads, stock, courier and return workflows', async ({ page,
   await customer.goto('/pages/' + process.env.BROWSER_REVIEW_MARKER);
   await expect(customer.locator('main')).toContainText(process.env.BROWSER_REVIEW_MARKER);
   await customer.goto('/products/panjabi-white');
-  await customer.getByRole('combobox', { name: 'Color', exact: true }).selectOption('White');
-  await customer.getByRole('combobox', { name: 'Size', exact: true }).selectOption('40');
+  await customer.locator('.opt-color',{hasText:/^White$/}).click();
+  await customer.locator('.opt-size',{hasText:/^40$/}).click();
   await customer.getByRole('button', { name: 'Add to bag', exact: true }).click();
   await expect(customer.getByText('Added to your bag.', { exact: false })).toBeVisible();
   await customer.goto('/checkout');

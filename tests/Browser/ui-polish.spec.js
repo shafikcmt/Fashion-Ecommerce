@@ -20,8 +20,8 @@ test('storefront review across English, Bangla and four widths', async ({ page }
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await page.waitForURL('**/verify-email');
   await page.goto('/products/panjabi-white');
-  await page.getByRole('combobox', { name: 'Color', exact: true }).selectOption('White');
-  await page.getByRole('combobox', { name: 'Size', exact: true }).selectOption('40');
+  await page.locator('.opt-color',{hasText:/^White$/}).click();
+  await page.locator('.opt-size',{hasText:/^40$/}).click();
   await page.getByRole('button', { name: 'Add to bag', exact: true }).click();
   await expect(page.getByText('Added to your bag.', { exact: false })).toBeVisible();
   const phase = process.env.UI_REVIEW_PHASE;
