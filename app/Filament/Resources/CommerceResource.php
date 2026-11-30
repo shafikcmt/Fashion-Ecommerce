@@ -37,6 +37,22 @@ abstract class CommerceResource extends Resource
         };
     }
 
+    public static function getNavigationSort(): ?int
+    {
+        return match (static::getModel()) {
+            Models\Product::class => 1,
+            Models\Variant::class => 2,
+            Models\Category::class => 3,
+            Models\Collection::class => 4,
+            Models\Media::class => 5,
+            Models\Brand::class => 6,
+            Models\Tag::class => 7,
+            Models\ProductReview::class => 8,
+            Models\StockMovement::class => 9,
+            default => null,
+        };
+    }
+
     public static function fields(): array
     {
         return [];
