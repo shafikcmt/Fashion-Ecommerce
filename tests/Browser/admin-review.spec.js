@@ -145,9 +145,11 @@ test('admin saves, uploads, stock, courier and return workflows', async ({ page,
   await submitAction(page, 'Saved');
   await page.goto('/products/panjabi-white');
   await expect(page.getByRole('heading', { name: 'Reviewed cotton panjabi', exact: true })).toBeVisible();
-  await page.getByAltText('Review upload image', { exact: true }).scrollIntoViewIfNeeded();
+  const uploadedThumb = page.locator('.gallery-thumbs .thumb[data-alt="Review upload image"]');
+  if (await uploadedThumb.count()) await uploadedThumb.click();
   // The gallery uses srcset, so the browser may pick a smaller WebP variant than the 1000px original.
-  const galleryImage = page.getByAltText('Review upload image', { exact: true });
+  const galleryImage = page.locator('#gallery-main');
+  await expect(galleryImage).toHaveAttribute('alt', 'Review upload image');
   await expect.poll(() => galleryImage.evaluate(image => image.naturalWidth)).toBeGreaterThan(300);
   expect(await galleryImage.getAttribute('srcset')).toContain('.webp');
   await capture(page, 'saved-product-storefront-390');

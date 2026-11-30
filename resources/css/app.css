@@ -772,7 +772,6 @@ html[lang=bn] .product-card h3 { line-height:1.7; min-height:3.4em; }
 @media (max-width:700px) {
   .gallery .gallery-stage img { max-height:none; aspect-ratio:4/5; }
   .gallery .thumb { flex-basis:60px; width:60px; height:76px; }
-  .purchase form>.buy-actions { position:sticky; bottom:68px; z-index:5; background:var(--cream,#fbf6ee); padding:8px 0; }
   .purchase form>.button { position:static; }
 }
 
@@ -809,3 +808,6 @@ html[lang=bn] .product-card h3 { line-height:1.7; min-height:3.4em; }
 .purchase .buy-actions .button { border-radius:6px; height:48px; min-height:48px; }
 .gallery-thumbs { gap:6px; }
 .gallery .thumb { flex-basis:64px; width:64px; height:80px; border-radius:4px; border-width:1.5px; }
+
+.gallery { grid-template-columns:minmax(0,1fr); }
+.gallery-thumbs, .gallery-stage { min-width:0; max-width:100%; }
