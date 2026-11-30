@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Pages\ManageProductRecords;
+use App\Filament\Resources\Pages\ManageVariantRecords;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Product;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Models\Variant;
 use App\Services\CheckoutService;
 use App\Services\ProductQuickAddService;
+use App\Support\Sku;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -137,5 +139,22 @@ class QuickAddProductTest extends TestCase
         $this->assertCount(4, $product->fresh()->variants);
         $this->assertSame(2, $product->variants()->where('color', 'Red')->where('size', 'M')->value('stock'));
         $this->assertSame(5, $product->variants()->where('color', 'Blue')->where('size', 'L')->value('stock'));
+    }
+
+    public function test_skus_are_generated_readably_and_stay_unique(): void
+    {
+        $category = Category::factory()->create();
+        $product = app(ProductQuickAddService::class)->create(['name' => 'Sku test', 'category_id' => $category->id, 'description' => 'x', 'status' => 'published', 'price' => 100000, 'stock' => 1, 'colors' => ['Sky blue'], 'sizes' => ['M']]);
+
+        $this->assertSame('MB-'.$product->id.'-SKY-BLUE-M', $product->variants->first()->sku);
+        $this->assertSame('MB-'.$product->id.'-SKY-BLUE-M-2', Sku::generate($product->id, 'Sky blue', 'M'));
+    }
+
+    public function test_a_variant_created_without_a_sku_gets_one_automatically(): void
+    {
+        $product = Product::factory()->create();
+        Livewire::test(ManageVariantRecords::class)->callAction('create', data: ['product_id' => $product->id, 'size' => 'L', 'color' => 'Red', 'price' => '900', 'low_stock_threshold' => 5])->assertHasNoActionErrors();
+
+        $this->assertSame('MB-'.$product->id.'-RED-L', Variant::where('product_id', $product->id)->value('sku'));
     }
 }

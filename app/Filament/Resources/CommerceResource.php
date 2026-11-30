@@ -9,6 +9,7 @@ use App\Services\OrderService;
 use App\Services\ProductDeleteService;
 use App\Support\ManualPayments;
 use App\Support\Money;
+use App\Support\Sku;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
@@ -225,6 +226,10 @@ abstract class CommerceResource extends Resource
                 event(new Registered($u));
 
                 return $u;
+            }
+
+            if ($model === Models\Variant::class && blank($data['sku'] ?? null)) {
+                $data['sku'] = Sku::generate((int) $data['product_id'], $data['color'] ?? null, $data['size'] ?? null);
             }
 
             return $model::create($data);

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Variant;
+use App\Support\Sku;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -53,7 +54,7 @@ final class ProductQuickAddService
                     $position++;
                     $variant = Variant::create([
                         'product_id' => $product->id,
-                        'sku' => 'MB-'.$product->id.'-'.$position,
+                        'sku' => Sku::generate($product->id, $color, $size),
                         'size' => $size,
                         'color' => $color,
                         'price' => $data['price'],
@@ -89,17 +90,12 @@ final class ProductQuickAddService
 
         return DB::transaction(function () use ($product, $colors, $sizes, $price, $salePrice, $stock, $actor) {
             $created = 0;
-            $position = Variant::where('product_id', $product->id)->count();
             foreach ($colors as $color) {
                 foreach ($sizes as $size) {
                     if (Variant::where('product_id', $product->id)->where('color', $color)->where('size', $size)->exists()) {
                         continue;
                     }
-                    do {
-                        $position++;
-                        $sku = 'MB-'.$product->id.'-'.$position;
-                    } while (Variant::where('sku', $sku)->exists());
-                    $variant = Variant::create(['product_id' => $product->id, 'sku' => $sku, 'size' => $size, 'color' => $color, 'price' => $price, 'sale_price' => $salePrice, 'stock' => max(0, $stock), 'reserved' => 0, 'low_stock_threshold' => 5]);
+                    $variant = Variant::create(['product_id' => $product->id, 'sku' => Sku::generate($product->id, $color, $size), 'size' => $size, 'color' => $color, 'price' => $price, 'sale_price' => $salePrice, 'stock' => max(0, $stock), 'reserved' => 0, 'low_stock_threshold' => 5]);
                     if ($stock > 0) {
                         StockMovement::create(['variant_id' => $variant->id, 'user_id' => $actor, 'quantity' => $stock, 'reason' => 'Opening stock']);
                     }
