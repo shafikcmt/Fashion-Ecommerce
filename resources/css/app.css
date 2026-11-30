@@ -775,3 +775,21 @@ html[lang=bn] .product-card h3 { line-height:1.7; min-height:3.4em; }
   .purchase form>.buy-actions { position:sticky; bottom:68px; z-index:5; background:var(--cream,#fbf6ee); padding:8px 0; }
   .purchase form>.button { position:static; }
 }
+
+/* Product page v2 polish */
+.purchase .large-price { font-size:1.75rem; font-weight:700; line-height:1.1; font-variant-numeric:normal; margin:0; }
+.purchase .large-price del { font-size:.95rem; font-weight:400; }
+.purchase .price-block { align-items:center; gap:10px; }
+.opt-group { margin-bottom:14px; }
+.opt-group legend { margin:0 0 8px; line-height:1.3; font-size:.9rem; }
+.opt-group legend strong { font-size:.95rem; }
+.purchase .opt { margin:0; padding:8px 14px; min-height:42px; line-height:1.2; }
+.purchase .opt-color:not(.has-image) { padding-left:10px; }
+.purchase .opt.selected { background:#fbf1f2; }
+.purchase .opt.selected::before { width:14px; height:14px; line-height:14px; font-size:.58rem; border-radius:5px 0 4px 0; }
+.purchase .qty-row { margin:6px 0 10px; }
+.purchase .qty-label { font-size:.9rem; font-weight:600; }
+.purchase .availability { margin:0 0 14px; }
+.buy-actions { align-items:stretch; }
+.buy-actions .button { height:50px; min-height:50px; padding:0 12px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:.95rem; font-weight:700; line-height:1; margin:0; }
+.buy-actions .add-bag span { display:inline; }

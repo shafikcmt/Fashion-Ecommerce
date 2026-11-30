@@ -19,4 +19,18 @@ final class Swatch
     {
         return self::COLORS[mb_strtolower(trim((string) $name))] ?? null;
     }
+
+    /**
+     * Colour name shown to the shopper: English names are shown in Bangla when the storefront is in Bangla.
+     */
+    public static function label(?string $name): string
+    {
+        $name = (string) $name;
+        if (app()->getLocale() !== 'bn') {
+            return $name;
+        }
+        $pairs = ['red' => 'লাল', 'maroon' => 'মেরুন', 'green' => 'সবুজ', 'teal' => 'টিল', 'blue' => 'নীল', 'navy' => 'নেভি', 'sky blue' => 'আকাশি', 'white' => 'সাদা', 'off white' => 'অফ হোয়াইট', 'black' => 'কালো', 'yellow' => 'হলুদ', 'pink' => 'গোলাপি', 'purple' => 'বেগুনি', 'brown' => 'বাদামি', 'orange' => 'কমলা', 'wine' => 'ওয়াইন', 'rust' => 'মরচে', 'multicolor' => 'রঙিন'];
+
+        return $pairs[mb_strtolower(trim($name))] ?? $name;
+    }
 }
