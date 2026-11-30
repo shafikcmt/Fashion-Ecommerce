@@ -92,8 +92,8 @@ class ProductResource extends CommerceResource
                     TextInput::make('sale_price')->label('Sale price (BDT, optional)')->numeric()->minValue(1)->lte('price')->nullable()->placeholder('1290'),
                 ])->columns(2)->columnSpanFull(),
                 Section::make('4. Colours, sizes and stock')->description('Type a value and press Enter. One option is created for every colour and size combination. Leave blank for a single-option product.')->schema([
-                    TagsInput::make('colors')->label('Colours')->placeholder('Red, Blue, Teal')->suggestions(['Red', 'Maroon', 'Green', 'Teal', 'Blue', 'Navy', 'Sky blue', 'White', 'Off white', 'Black', 'Yellow', 'Pink', 'Purple', 'Brown', 'Orange']),
-                    TagsInput::make('sizes')->label('Sizes')->placeholder('S, M, L, XL')->suggestions(['Free size', 'S', 'M', 'L', 'XL', 'XXL', '38', '40', '42', '44']),
+                    TagsInput::make('colors')->label('Colours')->splitKeys(['Tab', ','])->helperText('Type one colour and press Enter or comma. Add each colour separately.')->placeholder('Red, Blue, Teal')->suggestions(['Red', 'Maroon', 'Green', 'Teal', 'Blue', 'Navy', 'Sky blue', 'White', 'Off white', 'Black', 'Yellow', 'Pink', 'Purple', 'Brown', 'Orange']),
+                    TagsInput::make('sizes')->label('Sizes')->splitKeys(['Tab', ','])->helperText('Type one size and press Enter or comma.')->placeholder('S, M, L, XL')->suggestions(['Free size', 'S', 'M', 'L', 'XL', 'XXL', '38', '40', '42', '44']),
                     TextInput::make('stock')->label('Stock for each option')->integer()->minValue(0)->maxValue(100000)->default(10)->required()->helperText('Units available for every colour and size. You can change them later with Adjust stock.'),
                     Toggle::make('featured')->label('Show in homepage favourites')->default(false),
                 ])->columns(2)->columnSpanFull(),
@@ -106,6 +106,32 @@ class ProductResource extends CommerceResource
             });
 
         return [$quickAdd, ...array_map(fn ($action) => $action->label('Advanced: new product')->color('gray'), parent::headerActions())];
+    }
+
+    /**
+     * Row action to add more colours and sizes to a product that already exists.
+     *
+     * @return array<int, Action>
+     */
+    public static function extraRecordActions(): array
+    {
+        return [Action::make('addOptions')->label('Add colours / sizes')->modalHeading('Add colours and sizes')->modalDescription('Only combinations that do not exist yet are created. Existing options keep their price and stock.')->successNotificationTitle('Options added')->stickyModalHeader()->stickyModalFooter()->authorize('update')
+            ->fillForm(function (Product $record): array {
+                $first = $record->variants()->orderBy('id')->first();
+
+                return ['price' => Money::toTaka($first?->price), 'sale_price' => Money::toTaka($first?->sale_price), 'stock' => 10];
+            })
+            ->schema([
+                TagsInput::make('colors')->label('Colours')->splitKeys(['Tab', ','])->placeholder('Red, Blue, Teal')->helperText('Type one colour and press Enter or comma.'),
+                TagsInput::make('sizes')->label('Sizes')->splitKeys(['Tab', ','])->placeholder('S, M, L, XL')->helperText('Type one size and press Enter or comma.'),
+                TextInput::make('price')->label('Regular price (BDT)')->numeric()->minValue(1)->maxValue(1000000)->required(),
+                TextInput::make('sale_price')->label('Sale price (BDT, optional)')->numeric()->minValue(1)->lte('price')->nullable(),
+                TextInput::make('stock')->label('Stock for each new option')->integer()->minValue(0)->maxValue(100000)->default(10)->required(),
+            ])
+            ->action(function (Product $record, array $data) {
+                Gate::authorize('update', $record);
+                app(ProductQuickAddService::class)->addOptions($record, (array) ($data['colors'] ?? []), (array) ($data['sizes'] ?? []), (int) Money::fromTaka($data['price']), Money::fromTaka($data['sale_price'] ?? null), (int) $data['stock'], auth()->id());
+            })];
     }
 
     public static function columns(): array

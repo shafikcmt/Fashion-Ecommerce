@@ -40,6 +40,14 @@ abstract class CommerceResource extends Resource
         };
     }
 
+    /**
+     * @return array<int, Action>
+     */
+    public static function extraRecordActions(): array
+    {
+        return [];
+    }
+
     public static function getNavigationSort(): ?int
     {
         return match (static::getModel()) {
@@ -189,7 +197,7 @@ abstract class CommerceResource extends Resource
                 });
         }
 
-        return $table->columns($cols)->recordActions($actions)->defaultSort('id', 'desc')->paginated([10, 25, 50]);
+        return $table->columns($cols)->recordActions([...$actions, ...static::extraRecordActions()])->defaultSort('id', 'desc')->paginated([10, 25, 50]);
     }
 
     public static function headerActions(): array

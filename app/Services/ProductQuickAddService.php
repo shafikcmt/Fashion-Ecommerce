@@ -73,12 +73,57 @@ final class ProductQuickAddService
     }
 
     /**
+     * Add the missing colour and size combinations to an existing product. Prices are in paisa.
+     *
+     * @param  array<int, mixed>  $colors
+     * @param  array<int, mixed>  $sizes
+     * @return int number of options created
+     */
+    public function addOptions(Product $product, array $colors, array $sizes, int $price, ?int $salePrice, int $stock, ?int $actor = null): int
+    {
+        $colors = $this->clean($colors, 'Standard');
+        $sizes = $this->clean($sizes, 'Free size');
+        if (count($colors) * count($sizes) > self::MAX_VARIANTS) {
+            throw ValidationException::withMessages(['colors' => 'Too many colour and size combinations (maximum '.self::MAX_VARIANTS.').']);
+        }
+
+        return DB::transaction(function () use ($product, $colors, $sizes, $price, $salePrice, $stock, $actor) {
+            $created = 0;
+            $position = Variant::where('product_id', $product->id)->count();
+            foreach ($colors as $color) {
+                foreach ($sizes as $size) {
+                    if (Variant::where('product_id', $product->id)->where('color', $color)->where('size', $size)->exists()) {
+                        continue;
+                    }
+                    do {
+                        $position++;
+                        $sku = 'MB-'.$product->id.'-'.$position;
+                    } while (Variant::where('sku', $sku)->exists());
+                    $variant = Variant::create(['product_id' => $product->id, 'sku' => $sku, 'size' => $size, 'color' => $color, 'price' => $price, 'sale_price' => $salePrice, 'stock' => max(0, $stock), 'reserved' => 0, 'low_stock_threshold' => 5]);
+                    if ($stock > 0) {
+                        StockMovement::create(['variant_id' => $variant->id, 'user_id' => $actor, 'quantity' => $stock, 'reason' => 'Opening stock']);
+                    }
+                    $created++;
+                }
+            }
+
+            return $created;
+        });
+    }
+
+    /**
      * @param  array<int, mixed>  $values
      * @return array<int, string>
      */
     private function clean(array $values, string $default): array
     {
-        $values = array_values(array_unique(array_filter(array_map(fn ($value) => mb_substr(trim((string) $value), 0, 50), $values), fn ($value) => $value !== '')));
+        $parts = [];
+        foreach ($values as $value) {
+            foreach (preg_split('/[,;\n،]+/u', (string) $value) ?: [] as $part) {
+                $parts[] = mb_substr(trim($part), 0, 50);
+            }
+        }
+        $values = array_values(array_unique(array_filter($parts, fn ($value) => $value !== '')));
 
         return $values === [] ? [$default] : $values;
     }

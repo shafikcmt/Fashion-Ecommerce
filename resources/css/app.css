@@ -811,3 +811,9 @@ html[lang=bn] .product-card h3 { line-height:1.7; min-height:3.4em; }
 
 .gallery { grid-template-columns:minmax(0,1fr); }
 .gallery-thumbs, .gallery-stage { min-width:0; max-width:100%; }
+
+/* Product photo: show the whole picture, never crop it */
+.gallery .gallery-stage { display:flex; align-items:center; justify-content:center; background:#f3ebdf; }
+.gallery .gallery-stage img { width:100%; height:auto; aspect-ratio:auto; max-height:80vh; object-fit:contain; }
+@media (max-width:700px) { .gallery .gallery-stage img { aspect-ratio:auto; max-height:75vh; height:auto; } }
+.gallery .thumb img { object-fit:cover; }

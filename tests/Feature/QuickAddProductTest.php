@@ -117,4 +117,25 @@ class QuickAddProductTest extends TestCase
 
         $this->assertDatabaseHas('products', ['id' => $product->id]);
     }
+
+    public function test_comma_separated_colours_become_separate_options(): void
+    {
+        $category = Category::factory()->create();
+        $product = app(ProductQuickAddService::class)->create(['name' => 'Comma test', 'category_id' => $category->id, 'description' => 'x', 'status' => 'published', 'price' => 100000, 'stock' => 1, 'colors' => ['Red,Purple, Sky blue'], 'sizes' => ['S, M']]);
+
+        $this->assertEqualsCanonicalizing(['Red', 'Purple', 'Sky blue'], $product->variants->pluck('color')->unique()->values()->all());
+        $this->assertCount(6, $product->variants);
+    }
+
+    public function test_options_can_be_added_to_an_existing_product_without_duplicates(): void
+    {
+        $category = Category::factory()->create();
+        $product = app(ProductQuickAddService::class)->create(['name' => 'Grow', 'category_id' => $category->id, 'description' => 'x', 'status' => 'published', 'price' => 100000, 'stock' => 2, 'colors' => ['Red'], 'sizes' => ['M']]);
+
+        Livewire::test(ManageProductRecords::class)->callTableAction('addOptions', $product, data: ['colors' => ['Red', 'Blue'], 'sizes' => ['M', 'L'], 'price' => '1000', 'stock' => 5])->assertHasNoTableActionErrors()->assertNotified('Options added');
+
+        $this->assertCount(4, $product->fresh()->variants);
+        $this->assertSame(2, $product->variants()->where('color', 'Red')->where('size', 'M')->value('stock'));
+        $this->assertSame(5, $product->variants()->where('color', 'Blue')->where('size', 'L')->value('stock'));
+    }
 }
