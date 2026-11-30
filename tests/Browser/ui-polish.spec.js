@@ -13,7 +13,7 @@ test('storefront review across English, Bangla and four widths', async ({ page }
   page.on('response', response => { if (response.status() >= 400) responses.push({ url: response.url(), status: response.status() }); });
   await page.goto('/register');
   await page.getByLabel('Full name', { exact: true }).fill('UI review customer');
-  await page.getByLabel('Email', { exact: true }).fill(`ui-${randomUUID()}@example.test`);
+  await page.locator('input[name=email]').fill(`ui-${randomUUID()}@example.test`);
   const password = randomUUID() + 'Aa9';
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Confirm password', { exact: true }).fill(password);

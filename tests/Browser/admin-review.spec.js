@@ -235,7 +235,7 @@ test('admin saves, uploads, stock, courier and return workflows', async ({ page,
   await customer.getByRole('button', { name: 'Add to bag', exact: true }).click();
   await expect(customer.getByText('Added to your bag.', { exact: false })).toBeVisible();
   await customer.goto('/checkout');
-  for (const [label, value] of [['Full name', 'Review Buyer'], [/^Email/, 'review-buyer@example.test'], ['Mobile number', '01700000000']]) await customer.getByLabel(label, typeof label === 'string' ? { exact: true } : undefined).fill(value);
+  for (const [label, value] of [['Full name', 'Review Buyer'], ['email', 'review-buyer@example.test'], ['Mobile number', '01700000000']]) await (label === 'email' ? customer.locator('input[name=email]') : customer.getByLabel(label, { exact: true })).fill(value);
   await customer.locator('select[name=district]').selectOption('Dhaka');
   await customer.getByLabel('Street address').fill('Disposable review address');
   await customer.getByRole('combobox', { name: 'Shipping method', exact: true }).selectOption({ label: 'Inside Dhaka · ৳70' });

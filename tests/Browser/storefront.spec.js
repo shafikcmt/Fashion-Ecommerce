@@ -25,7 +25,7 @@ test('guest purchase, invoice and cancellation work end to end', async ({page},t
   await expect(page.locator('.bag-item')).toHaveCount(1);
   await page.getByRole('link',{name:'Continue to checkout'}).click();
   await page.getByLabel('Full name',{exact:true}).fill('Browser test buyer');
-  await page.getByLabel(/^Email/).fill('browser@example.test');
+  await page.locator('input[name=email]').fill('browser@example.test');
   await page.getByLabel('Mobile number',{exact:true}).fill('01712345678');
   await page.getByLabel('Street address').fill('12 Development Road');
   await page.locator('select[name=district]').selectOption('Dhaka');
