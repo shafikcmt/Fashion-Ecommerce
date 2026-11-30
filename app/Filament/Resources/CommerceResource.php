@@ -6,6 +6,7 @@ use App\Models;
 use App\Services\InventoryService;
 use App\Services\MediaService;
 use App\Services\OrderService;
+use App\Services\ProductDeleteService;
 use App\Support\ManualPayments;
 use App\Support\Money;
 use Filament\Actions\Action;
@@ -14,6 +15,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ImageColumn;
@@ -22,6 +24,7 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 abstract class CommerceResource extends Resource
 {
@@ -119,6 +122,17 @@ abstract class CommerceResource extends Resource
             ])->authorize('update')->action(function (Models\Variant $record, array $data) {
                 Gate::authorize('update', $record);
                 app(InventoryService::class)->adjust($record->id, (int) $data['quantity'], $data['reason'], auth()->id());
+            });
+        }
+        if ($model === Models\Product::class) {
+            $actions[] = Action::make('deleteProduct')->label('Delete')->color('danger')->successNotificationTitle('Product deleted')->requiresConfirmation()->modalHeading('Delete this product?')->modalDescription('This permanently removes the product, its colour and size options and its stock history. A product that already has orders cannot be deleted; set it to Archived instead.')->authorize('update')->action(function (Models\Product $record, Action $action) {
+                Gate::authorize('update', $record);
+                try {
+                    app(ProductDeleteService::class)->delete($record);
+                } catch (ValidationException $e) {
+                    Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->send();
+                    $action->halt();
+                }
             });
         }
         if ($model === Models\Media::class) {

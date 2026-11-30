@@ -3,15 +3,21 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Pages\ManageProductRecords;
+use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ShippingZone;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\Variant;
+use App\Services\CheckoutService;
 use App\Services\ProductQuickAddService;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -22,6 +28,7 @@ class QuickAddProductTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Notification::fake();
         $this->withoutVite();
         $this->actingAs(User::factory()->create(['role' => 'super_admin']));
         Filament::setCurrentPanel('admin');
@@ -82,5 +89,32 @@ class QuickAddProductTest extends TestCase
             'colors' => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'], 'sizes' => ['1', '2', '3', '4', '5', '6', '7'],
         ]);
         $this->assertSame(0, Product::where('name', 'Big matrix')->count());
+    }
+
+    public function test_an_unordered_product_can_be_deleted_with_its_options_and_stock_history(): void
+    {
+        $category = Category::factory()->create();
+        $product = app(ProductQuickAddService::class)->create(['name' => 'Delete me', 'category_id' => $category->id, 'description' => 'x', 'status' => 'published', 'price' => 100000, 'stock' => 4, 'sizes' => ['S', 'M']]);
+
+        Livewire::test(ManageProductRecords::class)->callTableAction('deleteProduct', $product)->assertNotified('Product deleted');
+
+        $this->assertDatabaseMissing('products', ['id' => $product->id]);
+        $this->assertSame(0, Variant::where('product_id', $product->id)->count());
+        $this->assertSame(0, StockMovement::count());
+    }
+
+    public function test_a_product_that_has_been_ordered_cannot_be_deleted(): void
+    {
+        $category = Category::factory()->create();
+        $product = app(ProductQuickAddService::class)->create(['name' => 'Ordered', 'category_id' => $category->id, 'description' => 'x', 'status' => 'published', 'price' => 100000, 'stock' => 4]);
+        $variant = $product->variants->first();
+        $cart = Cart::create(['token' => (string) Str::uuid()]);
+        $cart->items()->create(['variant_id' => $variant->id, 'quantity' => 1]);
+        $zone = ShippingZone::create(['name' => 'Dhaka', 'districts' => ['Dhaka'], 'charge' => 8000]);
+        app(CheckoutService::class)->place($cart, ['name' => 'Buyer', 'email' => 'buyer@example.test', 'phone' => '01712345678', 'address' => '12 Test Road', 'district' => 'Dhaka', 'shipping_zone_id' => $zone->id, 'payment_method' => 'cod'], (string) Str::uuid());
+
+        Livewire::test(ManageProductRecords::class)->callTableAction('deleteProduct', $product);
+
+        $this->assertDatabaseHas('products', ['id' => $product->id]);
     }
 }

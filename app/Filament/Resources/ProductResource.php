@@ -15,7 +15,10 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 class ProductResource extends CommerceResource
 {
@@ -27,9 +30,13 @@ class ProductResource extends CommerceResource
     {
         return [
             Section::make('Product identity')->description('Create the product first, then add its sizes, colors and stock in Variants.')->schema([
-                TextInput::make('name')->label('Name (English)')->required()->maxLength(255),
+                TextInput::make('name')->label('Name (English)')->required()->maxLength(255)->live(onBlur: true)->afterStateUpdated(function (Set $set, Get $get, ?string $state, string $operation) {
+                    if ($operation === 'create' || blank($get('slug'))) {
+                        $set('slug', Str::slug((string) $state));
+                    }
+                }),
                 TextInput::make('name_bn')->label('Name (Bangla)')->maxLength(255),
-                TextInput::make('slug')->required()->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true)->maxLength(255),
+                TextInput::make('slug')->helperText('Made from the name automatically. It is the product web address.')->required()->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')->unique(ignoreRecord: true)->maxLength(255),
                 Select::make('category_id')->label('Category')->relationship('category', 'name')->required()->searchable()->preload(),
                 Select::make('brand_id')->label('Brand')->relationship('brand', 'name')->searchable()->preload(),
                 Select::make('status')->options(['draft' => 'Draft', 'published' => 'Published', 'archived' => 'Archived'])->default('draft')->required(),
