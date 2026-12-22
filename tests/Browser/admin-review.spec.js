@@ -87,7 +87,7 @@ test('authenticated admin layouts at four widths in disposable environment', asy
         await expect(toggle).toBeFocused();
       }
       if (['products', 'variants', 'content'].includes(name)) {
-        await page.getByRole('button', { name: /^New / }).click();
+        await page.getByRole('button', { name: name === 'products' ? /^Advanced: new product/ : /^New / }).click();
         await expect(page.locator('.fi-modal-window').filter({ visible: true })).toBeVisible({ timeout: 15000 });
         if (name === 'products') await modal(page).getByLabel(/Name \(Bangla\)/).fill('আরামদায়ক লিনেন শার্ট');
         if (name === 'content') await modal(page).getByLabel(/Title \(Bangla\)/).fill('প্রতিদিন, নতুন সাজে।');
