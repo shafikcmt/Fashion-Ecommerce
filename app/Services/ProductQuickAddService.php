@@ -52,17 +52,7 @@ final class ProductQuickAddService
             foreach ($colors as $color) {
                 foreach ($sizes as $size) {
                     $position++;
-                    $variant = Variant::create([
-                        'product_id' => $product->id,
-                        'sku' => Sku::generate($product->id, $color, $size),
-                        'size' => $size,
-                        'color' => $color,
-                        'price' => $data['price'],
-                        'sale_price' => $data['sale_price'] ?? null,
-                        'stock' => $stock,
-                        'reserved' => 0,
-                        'low_stock_threshold' => 5,
-                    ]);
+                    $variant = $this->makeVariant($product, $color, $size, $data['price'], $data['sale_price'] ?? null, $stock);
                     if ($stock > 0) {
                         StockMovement::create(['variant_id' => $variant->id, 'user_id' => $actor, 'quantity' => $stock, 'reason' => 'Opening stock']);
                     }
@@ -95,7 +85,7 @@ final class ProductQuickAddService
                     if (Variant::where('product_id', $product->id)->where('color', $color)->where('size', $size)->exists()) {
                         continue;
                     }
-                    $variant = Variant::create(['product_id' => $product->id, 'sku' => Sku::generate($product->id, $color, $size), 'size' => $size, 'color' => $color, 'price' => $price, 'sale_price' => $salePrice, 'stock' => max(0, $stock), 'reserved' => 0, 'low_stock_threshold' => 5]);
+                    $variant = $this->makeVariant($product, $color, $size, $price, $salePrice, max(0, $stock));
                     if ($stock > 0) {
                         StockMovement::create(['variant_id' => $variant->id, 'user_id' => $actor, 'quantity' => $stock, 'reason' => 'Opening stock']);
                     }
@@ -105,6 +95,17 @@ final class ProductQuickAddService
 
             return $created;
         });
+    }
+
+    /**
+     * Variant stock and reserved are guarded against mass assignment, so they are set explicitly.
+     */
+    private function makeVariant(Product $product, string $color, string $size, int $price, ?int $salePrice, int $stock): Variant
+    {
+        $variant = new Variant(['product_id' => $product->id, 'sku' => Sku::generate($product->id, $color, $size), 'size' => $size, 'color' => $color, 'price' => $price, 'sale_price' => $salePrice, 'low_stock_threshold' => 5]);
+        $variant->forceFill(['stock' => $stock, 'reserved' => 0])->save();
+
+        return $variant;
     }
 
     /**
